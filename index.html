@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POE2 城堡戰略地圖</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>POE2 城堡戰略地圖</h1>
+  <span id="updated">讀取中…</span>
+  <span id="error" role="alert" hidden>資料讀取失敗</span>
+</header>
+<main>
+  <svg id="map" role="group" aria-label="城堡地圖"></svg>
+  <aside>
+    <table>
+      <thead><tr><th>陣營</th><th>城堡</th><th>占比</th><th>指揮官</th></tr></thead>
+      <tbody id="stats"></tbody>
+    </table>
+    <section id="detail" hidden>
+      <button id="close" aria-label="關閉">✕</button>
+      <h2 id="title"></h2>
+      <dl id="fields"></dl>
+    </section>
+  </aside>
+  <button id="reset">回到全圖</button>
+</main>
+<footer>本網站非 Grinding Gear Games 官方產品，亦未獲其背書。</footer>
+</body>
+</html>
