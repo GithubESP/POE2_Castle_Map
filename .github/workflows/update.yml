@@ -1,9 +1,44 @@
 name: update
-on: [push, workflow_dispatch]
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: update
+  cancel-in-progress: false
 jobs:
-  probe:
+  update:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - run: |
-          curl -fsS -o api.json "https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast"
-          jq -e '.data | length > 0' api.json
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test
+      - run: node scripts/update.mjs
+      - name: Commit data
+        run: |
+          [ -z "$(git status --porcelain data)" ] && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data
+          git commit -m 'chore: update castle data'
+          git pull --rebase
+          git push
+      - run: mkdir _site && cp -r index.html style.css app.js lib.js data _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
