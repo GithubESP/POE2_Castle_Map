@@ -4,4 +4,6 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS "https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast" | head -c 300
+      - run: |
+          curl -fsS -o api.json "https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast"
+          jq -e '.data | length > 0' api.json
