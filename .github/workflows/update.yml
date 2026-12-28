@@ -1,0 +1,7 @@
+name: update
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS "https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast" | head -c 300
