@@ -4,7 +4,7 @@ import { orient, factionStats, zoomAt, recentCaptures, attackArrows, validate } 
 const ORIENT = { flipX: false, flipY: false, rotateDeg: 0 };
 const COLORS = { Karui: '#3f9e55', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
 // Cloudflare Worker 轉接官方 API（程式在 worker/worker.js）
-const LIVE_URL = 'https://poe2-castle.winterspirit000.workers.dev/';
+const LIVE_URL = 'https://poe2-castle.wraeclast-map.workers.dev/';
 const REFRESH_MS = 5 * 60 * 1000;
 const PAD = 2;
 const RECENT = 10;
