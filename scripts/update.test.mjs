@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validate, diff } from './update.mjs';
+
+const c = (o) => ({ index: 0, block_x: 1, block_y: 2, captured: 't1', faction: 'Karui',
+  account: 'a#1', adjacent_castle_indices: [], ...o });
+const wrap = (data) => ({ meta: { last_update: 'x' }, data });
+
+test('rejects bad payloads', () => {
+  for (const bad of [null, '<html>', {}, wrap([]), wrap([c({ block_x: null })]),
+    wrap([c({ adjacent_castle_indices: undefined })])])
+    assert.throws(() => validate(bad));
+});
+test('accepts unowned castle', () => {
+  assert.ok(validate(wrap([c({ account: null, faction: null })])));
+});
+test('first run records nothing', () => assert.deepEqual(diff(null, [c()]), []));
+test('unchanged records nothing', () => assert.deepEqual(diff([c()], [c({ commanders: 9 })]), []));
+test('owner change', () => {
+  assert.deepEqual(diff([c()], [c({ captured: 't2', faction: 'Ezomyte', account: 'b#2' })]),
+    [{ index: 0, captured: 't2', from: { faction: 'Karui', account: 'a#1' },
+       to: { faction: 'Ezomyte', account: 'b#2' } }]);
+});
+test('same owner recapture between polls', () => {
+  assert.equal(diff([c()], [c({ captured: 't2' })]).length, 1);
+});
