@@ -39,3 +39,13 @@ export function attackArrows(castles) {
       .filter(c => c?.faction && c.faction !== target.faction && !c.flags?.Destroyed)
       .map(c => ({ from: c.index, to: target.index, faction: c.faction })));
 }
+
+export function validate(json) {
+  const ok = typeof json?.meta?.last_update === 'string'
+    && Array.isArray(json.data) && json.data.length > 0
+    && json.data.every(c => [c?.index, c?.block_x, c?.block_y].every(Number.isFinite)
+      && Array.isArray(c.adjacent_castle_indices)
+      && [c.faction, c.account, c.captured].every(v => v === null || typeof v === 'string'));
+  if (!ok) throw new Error('API 回應格式不符');
+  return json;
+}

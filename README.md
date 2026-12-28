@@ -5,6 +5,12 @@
 GitHub Actions 每 5 分鐘（可能延遲）抓官方 API，寫入 `data/` 後部署到 GitHub Pages。
 `data/history.json` 記錄城堡易主。
 
+## 即時資料
+
+網頁透過 Cloudflare Worker（`worker/worker.js`）抓官方 API；Worker 掛掉時退回 `data/current.json`。
+Worker 只允許 `https://githubesp.github.io` 跨網域，所以本機開發看到的是 `data/` 裡的資料。
+改了 `worker.js` 要到 Cloudflare 後台重新貼上部署。
+
 ## 本機執行
 
     node scripts/update.mjs      # 抓最新資料

@@ -1,18 +1,11 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { validate } from '../lib.js';
 
 const LEAGUE = 'Conquerors of Wraeclast';
 const API = `https://web.poecdn.com/api/endgame-castles/${encodeURIComponent(LEAGUE)}`;
 
-export function validate(json) {
-  const ok = typeof json?.meta?.last_update === 'string'
-    && Array.isArray(json.data) && json.data.length > 0
-    && json.data.every(c => [c?.index, c?.block_x, c?.block_y].every(Number.isFinite)
-      && Array.isArray(c.adjacent_castle_indices)
-      && [c.faction, c.account, c.captured].every(v => v === null || typeof v === 'string'));
-  if (!ok) throw new Error('API 回應格式不符');
-  return json;
-}
+export { validate };
 
 export function diff(prev, next) {
   const before = new Map((prev ?? []).map(c => [c.index, c]));

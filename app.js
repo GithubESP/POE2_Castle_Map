@@ -1,8 +1,10 @@
-import { orient, factionStats, zoomAt, recentCaptures, attackArrows } from './lib.js';
+import { orient, factionStats, zoomAt, recentCaptures, attackArrows, validate } from './lib.js';
 
 // 座標方向：拿到遊戲截圖後在這裡校正（SVG 的 Y 軸朝下）
 const ORIENT = { flipX: false, flipY: false, rotateDeg: 0 };
 const COLORS = { Karui: '#3f9e55', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
+// Cloudflare Worker 轉接官方 API（程式在 worker/worker.js）
+const LIVE_URL = 'https://poe2-castle.winterspirit000.workers.dev/';
 const REFRESH_MS = 5 * 60 * 1000;
 const PAD = 2;
 const RECENT = 10;
@@ -227,27 +229,45 @@ function select(index) {
   drawDetail();
 }
 
+async function getJson(url) {
+  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function show({ meta, data }) {
+  // 易主紀錄只用來補前任城主，讀不到不影響地圖
+  const history = await getJson('data/history.json').catch(() => []);
+  castles = new Map(data.map(c => [c.index, c]));
+  recent = recentCaptures(data, history, RECENT);
+  drawMap();
+  drawStats();
+  drawLists();
+  drawDetail();
+  $('updated').textContent = `資料時間：${new Date(meta.last_update).toLocaleString('zh-TW')}`;
+}
+
+let loading = false;
 async function load() {
+  if (loading) return;
+  loading = true;
+  $('refresh').disabled = true;
   try {
-    const res = await fetch('data/current.json', { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { meta, data } = await res.json();
-    // 易主紀錄只用來補前任城主，讀不到不影響地圖
-    const history = await fetch('data/history.json', { cache: 'no-store' })
-      .then(r => r.ok ? r.json() : [])
-      .catch(() => []);
-    castles = new Map(data.map(c => [c.index, c]));
-    recent = recentCaptures(data, history, RECENT);
-    drawMap();
-    drawStats();
-    drawLists();
-    drawDetail();
-    $('updated').textContent = `資料時間：${new Date(meta.last_update).toLocaleString('zh-TW')}`;
+    await show(validate(await getJson(LIVE_URL)));
     $('error').hidden = true;
   } catch (e) {
     console.error(e);
     $('error').hidden = false;
-    if (!castles.size) $('updated').textContent = '';
+    // 第一次就失敗才退回網站上的備份，避免舊資料蓋掉畫面上較新的
+    if (!castles.size) {
+      await getJson('data/current.json').then(show).catch(err => {
+        console.error(err);
+        $('updated').textContent = '';
+      });
+    }
+  } finally {
+    loading = false;
+    $('refresh').disabled = false;
   }
 }
 
@@ -302,6 +322,7 @@ map.addEventListener('wheel', e => {
 }, { passive: false });
 
 $('reset').addEventListener('click', () => home && setView(home));
+$('refresh').addEventListener('click', load);
 $('close').addEventListener('click', () => select(null));
 
 new ResizeObserver(() => view && sizeLabels()).observe(map);
