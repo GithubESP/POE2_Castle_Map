@@ -50,6 +50,30 @@ function spreadLabels() {
   }
 }
 
+// 陣營圖示：藍水滴、綠葉子、黃太陽，其他為圓形。回傳數字的垂直位置
+function drawIcon(faction, g) {
+  const shine = (cx, cy) => svg('ellipse', { class: 'shine', cx, cy, rx: 0.07, ry: 0.11, transform: `rotate(35 ${cx} ${cy})` }, g);
+  if (faction === 'Ezomyte') {
+    svg('path', { class: 'dot', d: 'M0,-.6 C.12,-.4 .45,-.14 .45,.12 A.45,.45 0 1 1 -.45,.12 C-.45,-.14 -.12,-.4 0,-.6Z' }, g);
+    shine(-0.24, 0);
+    return 0.12;
+  }
+  if (faction === 'Karui') {
+    svg('path', { class: 'stem', d: 'M-.36,.36 Q-.46,.5 -.56,.52' }, g);
+    svg('path', { class: 'dot', d: 'M-.4,.4 C-.66,-.14 -.22,-.56 .52,-.52 C.56,.22 .14,.66 -.4,.4Z' }, g);
+    shine(-0.22, -0.18);
+    return 0;
+  }
+  if (faction === 'Maraketh') {
+    for (let angle = 0; angle < 360; angle += 45) {
+      svg('path', { class: 'dot ray', d: 'M-.14,-.44 L0,-.66 L.14,-.44Z', transform: `rotate(${angle})` }, g);
+    }
+  }
+  svg('circle', { class: 'dot', r: faction === 'Maraketh' ? 0.38 : 0.42 }, g);
+  shine(-0.2, -0.18);
+  return 0;
+}
+
 // 虛線往目標流動，箭頭停在目標城堡邊緣
 function drawArrow([x1, y1], [x2, y2], stroke, parent) {
   const length = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / length, uy = (y2 - y1) / length;
@@ -66,12 +90,6 @@ function drawMap() {
   const at = new Map([...castles.values()].map(c => [c.index, orient(c.block_x, c.block_y, ORIENT)]));
   const focused = document.activeElement?.dataset?.index;
   map.replaceChildren();
-
-  const land = svg('g', { class: 'territory' }, map);
-  for (const c of castles.values()) {
-    const [cx, cy] = at.get(c.index);
-    svg('circle', { class: 'land', cx, cy, r: 1.5 }, land).style.setProperty('--c', color(c.faction));
-  }
 
   const roads = svg('g', {}, map);
   for (const c of castles.values()) {
@@ -96,9 +114,9 @@ function drawMap() {
     }, map);
     g.style.setProperty('--c', color(c.faction));
     svg('circle', { class: 'hit', r: 0.5 }, g);
-    if (c.flags?.UnderAttack) svg('circle', { class: 'siege', r: 0.56 }, g);
-    svg('circle', { class: 'dot', r: 0.4 }, g);
-    svg('text', {}, g).textContent = c.index;
+    if (c.flags?.UnderAttack) svg('circle', { class: 'siege', r: 0.68 }, g);
+    const textY = drawIcon(c.faction, g);
+    svg('text', { y: textY }, g).textContent = c.index;
     g.addEventListener('click', () => select(c.index));
     g.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -110,7 +128,7 @@ function drawMap() {
   const labels = svg('g', { class: 'labels' }, map);
   for (const r of [...recent].reverse()) {
     const [x, y] = at.get(r.index);
-    svg('text', { x, y: y + 0.55, 'data-y': y + 0.55 }, labels).textContent = `${r.index}-${r.account}`;
+    svg('text', { x, y: y + 0.62, 'data-y': y + 0.62 }, labels).textContent = `${r.index}-${r.account}`;
   }
   if (view) sizeLabels();
   if (focused !== undefined) map.querySelector(`[data-index="${focused}"]`)?.focus();

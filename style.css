@@ -22,15 +22,16 @@ button { font: inherit; color: inherit; background: #2b2620; border: 1px solid #
 #close { position: absolute; right: 0; top: 10px; }
 #reset { position: absolute; left: 10px; bottom: 10px; }
 
-.land { fill: var(--c); }
-.territory { opacity: .18; }
 .road { stroke: #7d7468; stroke-width: .07; }
 .road.front { stroke: #ffb04a; stroke-width: .1; stroke-dasharray: .25 .15; }
 .castle { cursor: pointer; outline: none; }
 .castle .hit { fill: transparent; }
-.castle .dot { fill: var(--c); stroke: #000; stroke-width: .06; }
+.castle .dot { fill: var(--c); stroke: #2a1c10; stroke-width: .08; stroke-linejoin: round; }
+.castle .stem { fill: none; stroke: var(--c); stroke-width: .1; stroke-linecap: round; }
+.castle .shine { fill: #fff; opacity: .55; pointer-events: none; }
+.castle.destroyed .shine { display: none; }
 .castle.destroyed .dot { fill: #100e0c; stroke: var(--c); stroke-width: .1; stroke-dasharray: .2 .12; }
-.castle text { fill: #fff; font-size: .34px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.castle text { fill: #fff; stroke: #2a1c10; stroke-width: .09px; paint-order: stroke; font-weight: 700; font-size: .36px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .castle.selected .dot, .castle:focus-visible .dot { stroke: #fff; stroke-width: .14; }
 
 aside > h2 { margin: 16px 0 6px; }
@@ -53,3 +54,4 @@ li button { width: 100%; text-align: left; margin-bottom: 4px; border-left: 4px 
   aside { width: 100%; max-height: 40%; }
   #reset { left: auto; right: 10px; bottom: auto; top: 10px; }
 }
+.castle .dot.ray { stroke: var(--c); stroke-width: .07; }
