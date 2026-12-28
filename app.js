@@ -1,17 +1,19 @@
-import { orient, factionStats, zoomAt } from './lib.js';
+import { orient, factionStats, zoomAt, recentCaptures } from './lib.js';
 
 // 座標方向：拿到遊戲截圖後在這裡校正（SVG 的 Y 軸朝下）
 const ORIENT = { flipX: false, flipY: false, rotateDeg: 0 };
 const COLORS = { Karui: '#c0453b', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
 const REFRESH_MS = 5 * 60 * 1000;
 const PAD = 2;
+const RECENT = 10;
+const LABEL_PX = 12;
 
 const $ = id => document.getElementById(id);
 const map = $('map');
 const color = faction => Object.hasOwn(COLORS, faction) ? COLORS[faction] : '#777';
 const factionName = c => c.faction ?? '未佔領';
 
-let castles = new Map(), selected = null, view = null, home = null;
+let castles = new Map(), recent = [], selected = null, view = null, home = null;
 
 function svg(tag, attrs, parent) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -23,6 +25,29 @@ function svg(tag, attrs, parent) {
 function setView(next) {
   view = next;
   map.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+  sizeLabels();
+}
+
+// 帳號標籤盡量維持固定的螢幕字級；上限避免全圖時蓋住整片地圖
+function sizeLabels() {
+  const perUnit = Math.min(map.clientWidth / view.w, map.clientHeight / view.h);
+  if (perUnit > 0) map.style.setProperty('--label', `${Math.min(0.8, LABEL_PX / perUnit)}px`);
+  spreadLabels();
+}
+
+// 重疊的標籤往下挪，較新的（DOM 後面的）優先留在原位
+function spreadLabels() {
+  const placed = [];
+  for (const label of [...map.querySelectorAll('.labels text')].reverse()) {
+    label.setAttribute('y', label.dataset.y);
+    let box = label.getBBox(), hit;
+    while ((hit = placed.find(p => box.x < p.x + p.width && p.x < box.x + box.width
+      && box.y < p.y + p.height && p.y < box.y + box.height))) {
+      label.setAttribute('y', Number(label.getAttribute('y')) + hit.y + hit.height - box.y + 0.01);
+      box = label.getBBox();
+    }
+    placed.push(box);
+  }
 }
 
 function drawMap() {
@@ -56,6 +81,7 @@ function drawMap() {
     }, map);
     g.style.setProperty('--c', color(c.faction));
     svg('circle', { class: 'hit', r: 0.5 }, g);
+    if (c.flags?.UnderAttack) svg('circle', { class: 'siege', r: 0.56 }, g);
     svg('circle', { class: 'dot', r: 0.4 }, g);
     svg('text', {}, g).textContent = c.index;
     g.addEventListener('click', () => select(c.index));
@@ -65,6 +91,13 @@ function drawMap() {
       select(c.index);
     });
   }
+  // 最後畫，蓋在城堡上面；最新的排在最上層
+  const labels = svg('g', { class: 'labels' }, map);
+  for (const r of [...recent].reverse()) {
+    const [x, y] = at.get(r.index);
+    svg('text', { x, y: y + 0.55, 'data-y': y + 0.55 }, labels).textContent = `${r.index}-${r.account}`;
+  }
+  if (view) sizeLabels();
   if (focused !== undefined) map.querySelector(`[data-index="${focused}"]`)?.focus();
 
   if (!home) {
@@ -107,6 +140,37 @@ function drawDetail() {
   }));
 }
 
+function item(index, faction, text) {
+  const li = document.createElement('li'), button = document.createElement('button');
+  button.textContent = text;
+  button.style.setProperty('--c', color(faction));
+  button.addEventListener('click', () => focusOn(index));
+  li.append(button);
+  return li;
+}
+
+function drawLists() {
+  const attacked = [...castles.values()].filter(c => c.flags?.UnderAttack);
+  $('attacks').replaceChildren(...attacked.map(c =>
+    item(c.index, c.faction, `城堡 ${c.index}　${c.account ?? '—'}`)));
+  $('noattack').hidden = attacked.length > 0;
+  $('recent').replaceChildren(...recent.map(r => {
+    const time = new Date(r.captured).toLocaleString('zh-TW',
+      { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const from = r.from ? `（原：${r.from.account ?? '未佔領'}）` : '';
+    return item(r.index, r.faction, `${time}　${r.index}-${r.account}${from}`);
+  }));
+}
+
+function focusOn(index) {
+  const c = castles.get(index);
+  if (!c) return;
+  const [x, y] = orient(c.block_x, c.block_y, ORIENT);
+  const w = home.w / 3, h = home.h / 3;
+  setView({ x: x - w / 2, y: y - h / 2, w, h });
+  select(index);
+}
+
 function select(index) {
   selected = index;
   for (const g of map.querySelectorAll('.castle')) {
@@ -120,9 +184,15 @@ async function load() {
     const res = await fetch('data/current.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const { meta, data } = await res.json();
+    // 易主紀錄只用來補前任城主，讀不到不影響地圖
+    const history = await fetch('data/history.json', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : [])
+      .catch(() => []);
     castles = new Map(data.map(c => [c.index, c]));
+    recent = recentCaptures(data, history, RECENT);
     drawMap();
     drawStats();
+    drawLists();
     drawDetail();
     $('updated').textContent = `資料時間：${new Date(meta.last_update).toLocaleString('zh-TW')}`;
     $('error').hidden = true;
@@ -186,5 +256,6 @@ map.addEventListener('wheel', e => {
 $('reset').addEventListener('click', () => home && setView(home));
 $('close').addEventListener('click', () => select(null));
 
+new ResizeObserver(() => view && sizeLabels()).observe(map);
 load();
 setInterval(load, REFRESH_MS);

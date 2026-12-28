@@ -33,6 +33,17 @@ button { font: inherit; color: inherit; background: #2b2620; border: 1px solid #
 .castle text { fill: #fff; font-size: .34px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .castle.selected .dot, .castle:focus-visible .dot { stroke: #fff; stroke-width: .14; }
 
+aside > h2 { margin: 16px 0 6px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li button { width: 100%; text-align: left; margin-bottom: 4px; border-left: 4px solid var(--c); overflow-wrap: anywhere; }
+#noattack { margin: 0; color: #9a9184; }
+
+.siege { fill: none; stroke: #ff2a1a; stroke-width: .14; animation: siege 1s ease-in-out infinite alternate; }
+@keyframes siege { to { stroke-opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .siege { animation: none; } }
+.labels { font-size: var(--label, .4px); text-anchor: middle; dominant-baseline: hanging; pointer-events: none; }
+.labels text { fill: #fff; stroke: #000; stroke-width: .22em; paint-order: stroke; }
+
 @media (max-width: 700px) {
   main { flex-direction: column; }
   #map { flex: 1; min-height: 0; height: auto; }

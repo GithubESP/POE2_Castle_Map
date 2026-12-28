@@ -19,3 +19,14 @@ export function factionStats(castles) {
 export function zoomAt({ x, y, w, h }, factor, px, py) {
   return { x: px - (px - x) / factor, y: py - (py - y) / factor, w: w / factor, h: h / factor };
 }
+
+// 依官方佔領時間取最新的 n 座；前任城主只有本站記到易主時才知道
+export function recentCaptures(castles, history, n) {
+  return castles.filter(c => c.account && c.captured)
+    .sort((a, b) => Date.parse(b.captured) - Date.parse(a.captured))
+    .slice(0, n)
+    .map(c => ({
+      index: c.index, account: c.account, faction: c.faction, captured: c.captured,
+      from: history.findLast(e => e.index === c.index && e.captured === c.captured)?.from ?? null,
+    }));
+}

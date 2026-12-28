@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orient, factionStats, zoomAt } from '../lib.js';
+import { orient, factionStats, zoomAt, recentCaptures } from '../lib.js';
 
 const none = { flipX: false, flipY: false, rotateDeg: 0 };
 const close = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} != ${b}`));
@@ -21,4 +21,11 @@ test('faction stats', () => {
 test('zoomAt keeps anchor and does not mutate', () => {
   const v = Object.freeze({ x: 0, y: 0, w: 10, h: 10 });
   assert.deepEqual(zoomAt(v, 2, 10, 0), { x: 5, y: 0, w: 5, h: 5 });
+});
+test('recent captures: newest first, limited, previous owner from history', () => {
+  const castle = (index, captured, account = 'n#1') => ({ index, captured, account, faction: 'Karui' });
+  const history = [{ index: 2, captured: '2026-01-02T00:00:00Z', from: { faction: 'Ezomyte', account: 'o#2' } }];
+  const got = recentCaptures([castle(1, '2026-01-01T00:00:00Z'), castle(2, '2026-01-02T00:00:00Z'),
+    castle(3, '2026-01-03T00:00:00Z'), castle(4, null), castle(5, '2026-01-04T00:00:00Z', null)], history, 2);
+  assert.deepEqual(got.map(r => [r.index, r.from?.account ?? null]), [[3, null], [2, 'o#2']]);
 });
