@@ -74,6 +74,19 @@ function drawIcon(faction, g) {
   return 0;
 }
 
+// 被摧毀：卡通核彈，尾翼保留陣營色。回傳數字的垂直位置
+function drawNuke(g) {
+  svg('path', { class: 'fin', d: 'M-.16,-.36 L-.4,-.68 Q0,-.54 .4,-.68 L.16,-.36Z' }, g);
+  svg('path', { class: 'dot bomb', d: 'M0,-.46 C.34,-.46 .46,-.18 .46,.08 C.46,.42 .24,.62 0,.62 C-.24,.62 -.46,.42 -.46,.08 C-.46,-.18 -.34,-.46 0,-.46Z' }, g);
+  svg('circle', { class: 'badge', cy: -0.17, r: 0.19 }, g);
+  for (const angle of [0, 120, 240]) {
+    svg('path', { class: 'blade', d: 'M0,0 L-.08,-.15 A.17,.17 0 0 1 .08,-.15Z', transform: `translate(0 -.17) rotate(${angle})` }, g);
+  }
+  svg('circle', { class: 'blade', cy: -0.17, r: 0.04 }, g);
+  svg('ellipse', { class: 'shine', cx: -0.28, cy: 0.02, rx: 0.06, ry: 0.12, transform: 'rotate(20 -.28 .02)' }, g);
+  return 0.27;
+}
+
 // 虛線往目標流動，箭頭停在目標城堡邊緣
 function drawArrow([x1, y1], [x2, y2], stroke, parent) {
   const length = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / length, uy = (y2 - y1) / length;
@@ -115,7 +128,7 @@ function drawMap() {
     g.style.setProperty('--c', color(c.faction));
     svg('circle', { class: 'hit', r: 0.5 }, g);
     if (c.flags?.UnderAttack) svg('circle', { class: 'siege', r: 0.68 }, g);
-    const textY = drawIcon(c.faction, g);
+    const textY = c.flags?.Destroyed ? drawNuke(g) : drawIcon(c.faction, g);
     svg('text', { y: textY }, g).textContent = c.index;
     g.addEventListener('click', () => select(c.index));
     g.addEventListener('keydown', e => {
@@ -124,6 +137,8 @@ function drawMap() {
       select(c.index);
     });
   }
+  // 核彈移到最上層，尾翼才不會被鄰近城堡蓋住
+  map.append(...map.querySelectorAll('.castle.destroyed'));
   // 最後畫，蓋在城堡上面；最新的排在最上層
   const labels = svg('g', { class: 'labels' }, map);
   for (const r of [...recent].reverse()) {
