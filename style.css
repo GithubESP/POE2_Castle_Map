@@ -9,7 +9,7 @@ footer, #updated { font-size: 12px; color: #9a9184; }
 #error { color: #ff8a70; }
 main { flex: 1; min-height: 0; display: flex; position: relative; }
 #map { flex: 1; min-width: 0; height: 100%; touch-action: none; user-select: none; cursor: grab; }
-aside { width: 300px; overflow: auto; padding: 12px; background: #1b1814; }
+aside { width: min(420px, 40vw); overflow: auto; padding: 12px; background: #1b1814; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: right; padding: 3px 2px; }
 th:first-child, td:first-child { text-align: left; }
@@ -41,6 +41,11 @@ aside > h2 { margin: 16px 0 6px; }
 ul { list-style: none; margin: 0; padding: 0; }
 li button { width: 100%; text-align: left; margin-bottom: 4px; border-left: 4px solid var(--c); overflow-wrap: anywhere; }
 #noattack { margin: 0; color: #9a9184; }
+.when { display: block; font-size: 12px; color: #b8ae9e; }
+.owners { display: flex; gap: 8px; white-space: nowrap; }
+.owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--c) 70%, white); font-weight: 600; }
+.owner.lost { text-decoration: line-through; font-weight: 400; }
+.arrow, .unknown { flex: none; color: #9a9184; }
 
 .siege { fill: none; stroke: #ff2a1a; stroke-width: .14; animation: siege 1s ease-in-out infinite alternate; }
 @keyframes siege { to { stroke-opacity: .25; } }

@@ -190,9 +190,9 @@ function drawDetail() {
   }));
 }
 
-function item(index, faction, text) {
+function item(index, faction, ...content) {
   const li = document.createElement('li'), button = document.createElement('button');
-  button.textContent = text;
+  button.append(...content);
   button.style.setProperty('--c', color(faction));
   button.addEventListener('click', () => focusOn(index));
   li.append(button);
@@ -206,10 +206,27 @@ function drawLists() {
   $('noattack').hidden = attacked.length > 0;
   $('recent').replaceChildren(...recent.map(r => {
     const time = new Date(r.captured).toLocaleString('zh-TW',
-      { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const from = r.from ? `（原：${r.from.account ?? '未佔領'}）` : '';
-    return item(r.index, r.faction, `${time}　${r.index}-${r.account}${from}`);
+      { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const owners = span('owners', '');
+    owners.append(owner(r.account, r.faction), span('arrow', '→'),
+      r.from ? owner(r.from.account ?? '未佔領', r.from.faction, 'lost') : span('unknown', '原城主未記錄'));
+    return item(r.index, r.faction, span('when', `${time}　城堡 ${r.index}`), owners);
   }));
+}
+
+function span(className, text) {
+  const el = document.createElement('span');
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+// 帳號太長會被截掉，滑鼠停留可看全名
+function owner(account, faction, extra = '') {
+  const el = span(`owner ${extra}`, account);
+  el.title = account;
+  el.style.setProperty('--c', color(faction));
+  return el;
 }
 
 function focusOn(index) {
