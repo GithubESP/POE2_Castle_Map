@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orient, factionStats, zoomAt, recentCaptures } from '../lib.js';
+import { orient, factionStats, zoomAt, recentCaptures, attackArrows } from '../lib.js';
 
 const none = { flipX: false, flipY: false, rotateDeg: 0 };
 const close = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} != ${b}`));
@@ -28,4 +28,14 @@ test('recent captures: newest first, limited, previous owner from history', () =
   const got = recentCaptures([castle(1, '2026-01-01T00:00:00Z'), castle(2, '2026-01-02T00:00:00Z'),
     castle(3, '2026-01-03T00:00:00Z'), castle(4, null), castle(5, '2026-01-04T00:00:00Z', null)], history, 2);
   assert.deepEqual(got.map(r => [r.index, r.from?.account ?? null]), [[3, null], [2, 'o#2']]);
+});
+test('attack arrows come from adjacent hostile castles only', () => {
+  const k = (index, faction, extra = {}) => ({ index, faction, account: 'a#1', adjacent_castle_indices: [], flags: {}, ...extra });
+  const castles = [
+    k(0, 'Karui', { flags: { UnderAttack: true }, adjacent_castle_indices: [1, 2, 3, 4, 9] }),
+    k(1, 'Ezomyte'), k(2, 'Karui'), k(3, null, { account: null }),
+    k(4, 'Maraketh', { flags: { Destroyed: true } }),
+    k(5, 'Ezomyte', { adjacent_castle_indices: [0] }),
+  ];
+  assert.deepEqual(attackArrows(castles), [{ from: 1, to: 0, faction: 'Ezomyte' }]);
 });

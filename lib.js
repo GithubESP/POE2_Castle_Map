@@ -30,3 +30,12 @@ export function recentCaptures(castles, history, n) {
       from: history.findLast(e => e.index === c.index && e.captured === c.captured)?.from ?? null,
     }));
 }
+
+// ponytail: API 不提供攻擊者，以「相鄰的敵對城堡」推測
+export function attackArrows(castles) {
+  const by = new Map(castles.map(c => [c.index, c]));
+  return castles.filter(c => c.flags?.UnderAttack).flatMap(target =>
+    target.adjacent_castle_indices.map(i => by.get(i))
+      .filter(c => c?.faction && c.faction !== target.faction && !c.flags?.Destroyed)
+      .map(c => ({ from: c.index, to: target.index, faction: c.faction })));
+}

@@ -40,7 +40,10 @@ li button { width: 100%; text-align: left; margin-bottom: 4px; border-left: 4px 
 
 .siege { fill: none; stroke: #ff2a1a; stroke-width: .14; animation: siege 1s ease-in-out infinite alternate; }
 @keyframes siege { to { stroke-opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .siege { animation: none; } }
+.arrows { pointer-events: none; }
+.arrows line { stroke: var(--c); stroke-width: .18; stroke-dasharray: .24 .14; animation: march .6s linear infinite; }
+.arrows polygon { fill: var(--c); stroke: #fff; stroke-width: .04; }
+@keyframes march { to { stroke-dashoffset: -.38; } }
 .labels { font-size: var(--label, .4px); text-anchor: middle; dominant-baseline: hanging; pointer-events: none; }
 .labels text { fill: #fff; stroke: #000; stroke-width: .22em; paint-order: stroke; }
 

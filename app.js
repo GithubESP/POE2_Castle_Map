@@ -1,8 +1,8 @@
-import { orient, factionStats, zoomAt, recentCaptures } from './lib.js';
+import { orient, factionStats, zoomAt, recentCaptures, attackArrows } from './lib.js';
 
 // 座標方向：拿到遊戲截圖後在這裡校正（SVG 的 Y 軸朝下）
 const ORIENT = { flipX: false, flipY: false, rotateDeg: 0 };
-const COLORS = { Karui: '#c0453b', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
+const COLORS = { Karui: '#3f9e55', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
 const REFRESH_MS = 5 * 60 * 1000;
 const PAD = 2;
 const RECENT = 10;
@@ -50,6 +50,18 @@ function spreadLabels() {
   }
 }
 
+// 虛線往目標流動，箭頭停在目標城堡邊緣
+function drawArrow([x1, y1], [x2, y2], stroke, parent) {
+  const length = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / length, uy = (y2 - y1) / length;
+  const along = (d, side = 0) => [x1 + ux * d - uy * side, y1 + uy * d + ux * side];
+  const tip = length - 0.5, base = tip - 0.35;
+  const [ax, ay] = along(0.45), [bx, by] = along(Math.max(0.45, base));
+  const g = svg('g', {}, parent);
+  g.style.setProperty('--c', stroke);
+  svg('line', { x1: ax, y1: ay, x2: bx, y2: by }, g);
+  svg('polygon', { points: [along(tip), along(base, 0.22), along(base, -0.22)].join(' ') }, g);
+}
+
 function drawMap() {
   const at = new Map([...castles.values()].map(c => [c.index, orient(c.block_x, c.block_y, ORIENT)]));
   const focused = document.activeElement?.dataset?.index;
@@ -70,6 +82,9 @@ function drawMap() {
       svg('line', { class: front ? 'road front' : 'road', x1, y1, x2, y2 }, roads);
     }
   }
+
+  const arrows = svg('g', { class: 'arrows' }, map);
+  for (const a of attackArrows([...castles.values()])) drawArrow(at.get(a.from), at.get(a.to), color(a.faction), arrows);
 
   for (const c of castles.values()) {
     const [x, y] = at.get(c.index);
