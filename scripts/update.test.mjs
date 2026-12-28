@@ -24,3 +24,7 @@ test('owner change', () => {
 test('same owner recapture between polls', () => {
   assert.equal(diff([c()], [c({ captured: 't2' })]).length, 1);
 });
+test('rejects missing owner fields so history is not polluted', () => {
+  for (const key of ['faction', 'account', 'captured'])
+    assert.throws(() => validate(wrap([c({ [key]: undefined })])), key);
+});
