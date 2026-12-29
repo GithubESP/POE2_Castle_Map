@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, diff } from './update.mjs';
+import { validate, diff, changed } from './update.mjs';
 
 const c = (o) => ({ index: 0, block_x: 1, block_y: 2, captured: 't1', faction: 'Karui',
   account: 'a#1', adjacent_castle_indices: [], ...o });
@@ -27,4 +27,10 @@ test('same owner recapture between polls', () => {
 test('rejects missing owner fields so history is not polluted', () => {
   for (const key of ['faction', 'account', 'captured'])
     assert.throws(() => validate(wrap([c({ [key]: undefined })])), key);
+});
+test('only castle changes count, not the API timestamp', () => {
+  const data = [{ index: 1, faction: 'Karui', account: 'a', captured: 'x' }];
+  assert.equal(changed(null, { data }), true);
+  assert.equal(changed({ meta: { last_update: '1' }, data }, { meta: { last_update: '2' }, data: structuredClone(data) }), false);
+  assert.equal(changed({ data }, { data: [{ ...data[0], flags: ['UnderAttack'] }] }), true);
 });

@@ -17,6 +17,9 @@ export function diff(prev, next) {
   });
 }
 
+// meta.last_update 一直在變，只看城堡資料，避免每次跑都 commit
+export const changed = (prev, next) => JSON.stringify(prev?.data) !== JSON.stringify(next.data);
+
 // 檔案不存在回傳 null；壞掉的 JSON 直接 throw，避免把歷史蓋掉
 async function readJson(path) {
   try {
@@ -36,7 +39,7 @@ async function main() {
   const events = diff(prev?.data, next.data);
   await mkdir('data', { recursive: true });
   await writeFile('data/history.json', JSON.stringify([...history, ...events]));
-  await writeFile('data/current.json', JSON.stringify(next));
+  if (changed(prev, next)) await writeFile('data/current.json', JSON.stringify(next));
   console.log(`${next.data.length} castles, ${events.length} captures`);
 }
 

@@ -24,3 +24,18 @@ test('upstream failure is a readable 502', async () => {
 test('only GET', async () => {
   assert.equal((await call(async () => new Response('{}'), 'POST')).status, 405);
 });
+test('cron dispatches the update workflow with the secret token', async () => {
+  let sent;
+  globalThis.fetch = async (url, init) => { sent = { url, init }; return new Response(null, { status: 204 }); };
+  await worker.scheduled({}, { GITHUB_TOKEN: 't0k' });
+  assert.match(sent.url, /repos\/GithubESP\/POE2_Castle_Map\/actions\/workflows\/update\.yml\/dispatches$/);
+  assert.equal(sent.init.method, 'POST');
+  assert.equal(sent.init.headers.authorization, 'Bearer t0k');
+  assert.ok(sent.init.headers['user-agent']);
+  assert.deepEqual(JSON.parse(sent.init.body), { ref: 'main' });
+});
+test('cron failure is visible in Worker logs', async () => {
+  globalThis.fetch = async () => new Response('bad credentials', { status: 401 });
+  await assert.rejects(worker.scheduled({}, { GITHUB_TOKEN: 'x' }), /401/);
+  await assert.rejects(worker.scheduled({}, {}), /GITHUB_TOKEN/);
+});

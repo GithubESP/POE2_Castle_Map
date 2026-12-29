@@ -2,7 +2,8 @@
 
 網址：https://githubesp.github.io/POE2_Castle_Map/
 
-GitHub Actions 每 5 分鐘（可能延遲）抓官方 API，寫入 `data/` 後部署到 GitHub Pages。
+Cloudflare Worker 每 5 分鐘觸發 GitHub Actions 抓官方 API，城堡資料有變才寫入 `data/`，再部署到 GitHub Pages。
+workflow 內的 `schedule` 只是備援（GitHub 常延遲好幾小時）。
 `data/history.json` 記錄城堡易主。
 
 ## 即時資料
@@ -10,6 +11,14 @@ GitHub Actions 每 5 分鐘（可能延遲）抓官方 API，寫入 `data/` 後�
 網頁透過 Cloudflare Worker（`worker/worker.js`）抓官方 API；Worker 掛掉時退回 `data/current.json`。
 Worker 只允許 `https://githubesp.github.io` 跨網域，所以本機開發看到的是 `data/` 裡的資料。
 改了 `worker.js` 要到 Cloudflare 後台重新貼上部署。
+
+## 定時觸發
+
+1. GitHub 建 fine-grained token：只選本 repo，權限只給 Actions: Read and write。
+2. Cloudflare Worker → Settings → Variables and Secrets，新增 Secret `GITHUB_TOKEN`。
+3. Cloudflare Worker → Settings → Trigger Events，新增 Cron Trigger `*/5 * * * *`。
+
+token 到期後要重建並更新 Secret。token 只放在 Cloudflare，不要寫進 repo。
 
 ## 本機執行
 
