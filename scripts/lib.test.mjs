@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { castleTitle } from '../names.js';
 import assert from 'node:assert/strict';
 import { orient, factionStats, zoomAt, recentCaptures, attackArrows } from '../lib.js';
 
@@ -57,4 +59,15 @@ test('a defection that also changes the capture time is listed once', () => {
   const history = [{ index: 1, captured: now.captured, at: now.captured,
     from: { faction: 'Karui', account: 'p#1' }, to: { faction: 'Ezomyte', account: 'p#1' } }];
   assert.deepEqual(recentCaptures([now], history, 10).map(r => r.defected), [true]);
+});
+test('every module app.js imports is deployed', async () => {
+  const read = p => readFile(new URL(p, import.meta.url), 'utf8');
+  const deployed = (await read('../.github/workflows/update.yml')).match(/cp -r (.*) _site\//)[1].split(' ');
+  const imported = [...(await read('../app.js')).matchAll(/from '\.\/([^']+)'/g)].map(m => m[1]);
+  assert.ok(imported.includes('names.js'));
+  for (const file of imported) assert.ok(deployed.includes(file), file);
+});
+test('castle names', () => {
+  assert.equal(castleTitle(5), '5 巨狼 據點');
+  assert.equal(castleTitle(10), '10');
 });

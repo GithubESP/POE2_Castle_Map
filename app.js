@@ -1,4 +1,5 @@
 import { orient, factionStats, zoomAt, recentCaptures, attackArrows, validate } from './lib.js';
+import { castleTitle } from './names.js';
 
 // 座標方向：拿到遊戲截圖後在這裡校正（SVG 的 Y 軸朝下）
 // 依三張遊戲截圖校正：上下翻轉再轉 -45 度。格座標很粗，實際遊戲位置在格內有偏差
@@ -136,9 +137,10 @@ function drawMap() {
     const g = svg('g', {
       class: `castle${destroyed}${c.index === selected ? ' selected' : ''}`,
       transform: `translate(${x} ${y})`, tabindex: 0, role: 'button',
-      'aria-label': `城堡 ${c.index}，${factionName(c)}`, 'data-index': c.index,
+      'aria-label': `城堡 ${castleTitle(c.index)}，${factionName(c)}`, 'data-index': c.index,
     }, map);
     g.style.setProperty('--c', color(c.faction));
+    svg('title', {}, g).textContent = castleTitle(c.index); // 滑鼠停留顯示名稱
     svg('circle', { class: 'hit', r: 0.5 }, g);
     if (c.flags?.UnderAttack) svg('circle', { class: 'siege', r: 0.68 }, g);
     const textY = c.flags?.Destroyed ? drawNuke(g) : drawIcon(c.faction, g);
@@ -190,7 +192,7 @@ function drawDetail() {
   const c = castles.get(selected);
   $('detail').hidden = !c;
   if (!c) return;
-  $('title').textContent = `城堡 ${c.index}${c.flags?.Destroyed ? '（已摧毀）' : ''}`;
+  $('title').textContent = `城堡 ${castleTitle(c.index)}${c.flags?.Destroyed ? '（已摧毀）' : ''}`;
   const rows = [
     ['陣營', factionName(c)],
     ['城主', c.account ?? '—'],
@@ -219,7 +221,7 @@ function item(index, faction, ...content) {
 function drawLists() {
   const attacked = [...castles.values()].filter(c => c.flags?.UnderAttack);
   $('attacks').replaceChildren(...attacked.map(c =>
-    item(c.index, c.faction, `城堡 ${c.index}　${c.account ?? '—'}`)));
+    item(c.index, c.faction, `城堡 ${castleTitle(c.index)}　${c.account ?? '—'}`)));
   $('noattack').hidden = attacked.length > 0;
   $('recent').replaceChildren(...recent.map(r => {
     const time = new Date(r.captured).toLocaleString('zh-TW',
@@ -227,7 +229,7 @@ function drawLists() {
     const owners = span('owners', '');
     owners.append(owner(r.account, r.faction), span('arrow', r.defected ? '叛變' : '→'),
       r.from ? owner(r.from.account ?? '未佔領', r.from.faction, 'lost') : span('unknown', '原城主未記錄'));
-    return item(r.index, r.faction, span('when', `${time}　城堡 ${r.index}`), owners);
+    return item(r.index, r.faction, span('when', `${time}　城堡 ${castleTitle(r.index)}`), owners);
   }));
 }
 
