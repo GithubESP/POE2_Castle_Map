@@ -39,3 +39,7 @@ test('attack arrows come from adjacent hostile castles only', () => {
   ];
   assert.deepEqual(attackArrows(castles), [{ from: 1, to: 0, faction: 'Ezomyte' }]);
 });
+test('orient scales block rows before rotating', () => {
+  const [x, y] = orient(3, 1, { flipX: false, flipY: true, scaleY: 2, rotateDeg: 0 });
+  assert.deepEqual([x, y], [3, -2]);
+});

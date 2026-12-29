@@ -30,7 +30,7 @@ token 到期後要重建並更新 Secret。token 只放在 Cloudflare，不要�
 
 ## 校正地圖方向
 
-`app.js` 開頭的 `ORIENT`（`flipX`、`flipY`、`rotateDeg`），已依遊戲截圖設成上下翻轉再轉 -45 度。
+`app.js` 開頭的 `ORIENT`（`flipX`、`flipY`、`scaleY`、`rotateDeg`），依兩張遊戲截圖設定：上下翻轉、y 格距乘 2、轉 -63.4 度。
 
 ## 排程停了
 
