@@ -1,7 +1,7 @@
 import { orient, factionStats, zoomAt, recentCaptures, attackArrows, validate } from './lib.js';
 
 // 座標方向：拿到遊戲截圖後在這裡校正（SVG 的 Y 軸朝下）
-const ORIENT = { flipX: false, flipY: false, rotateDeg: 0 };
+const ORIENT = { flipX: false, flipY: true, rotateDeg: -45 }; // 依遊戲截圖校正（城堡 5、76、82）
 const COLORS = { Karui: '#3f9e55', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
 // Cloudflare Worker 轉接官方 API（程式在 worker/worker.js）
 const LIVE_URL = 'https://poe2-castle.wraeclast-map.workers.dev/';
