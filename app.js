@@ -1,9 +1,8 @@
 import { orient, factionStats, zoomAt, recentCaptures, attackArrows, validate } from './lib.js';
 
 // 座標方向：拿到遊戲截圖後在這裡校正（SVG 的 Y 軸朝下）
-// 依兩張遊戲截圖校正：y 格距是 x 格的 2 倍，轉 atan(2)
-const ORIENT = { flipX: false, flipY: true, scaleY: 2, rotateDeg: -63.4 };
-const ICON = 1.25; // 圖示放大倍率：格距乘 2 後全圖變大，圖示跟著放大
+// 依三張遊戲截圖校正：上下翻轉再轉 -45 度。格座標很粗，實際遊戲位置在格內有偏差
+const ORIENT = { flipX: false, flipY: true, rotateDeg: -45 };
 // 起點不在官方資料裡；(0,0) 是暫定位置，不對就改這裡
 const START = { x: 0, y: 0, name: '高地神塔' };
 const COLORS = { Karui: '#3f9e55', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
@@ -95,7 +94,7 @@ function drawNuke(g) {
 
 // 起點：紅色階梯神塔
 function drawStart([x, y]) {
-  const g = svg('g', { class: 'start', transform: `translate(${x} ${y}) scale(${ICON})` }, map);
+  const g = svg('g', { class: 'start', transform: `translate(${x} ${y})` }, map);
   svg('title', {}, g).textContent = START.name;
   svg('path', { d: 'M-.75,.55 V.25 H-.52 V-.08 H-.3 V-.42 H-.12 V-.7 H.12 V-.42 H.3 V-.08 H.52 V.25 H.75 V.55Z' }, g);
   svg('path', { class: 'door', d: 'M-.13,.55 V.3 A.13,.13 0 0 1 .13,.3 V.55Z' }, g);
@@ -105,8 +104,8 @@ function drawStart([x, y]) {
 function drawArrow([x1, y1], [x2, y2], stroke, parent) {
   const length = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / length, uy = (y2 - y1) / length;
   const along = (d, side = 0) => [x1 + ux * d - uy * side, y1 + uy * d + ux * side];
-  const tip = length - 0.5 * ICON, base = tip - 0.35;
-  const [ax, ay] = along(0.45 * ICON), [bx, by] = along(Math.max(0.45 * ICON, base));
+  const tip = length - 0.5, base = tip - 0.35;
+  const [ax, ay] = along(0.45), [bx, by] = along(Math.max(0.45, base));
   const g = svg('g', {}, parent);
   g.style.setProperty('--c', stroke);
   svg('line', { x1: ax, y1: ay, x2: bx, y2: by }, g);
@@ -136,7 +135,7 @@ function drawMap() {
     const destroyed = c.flags?.Destroyed ? ' destroyed' : '';
     const g = svg('g', {
       class: `castle${destroyed}${c.index === selected ? ' selected' : ''}`,
-      transform: `translate(${x} ${y}) scale(${ICON})`, tabindex: 0, role: 'button',
+      transform: `translate(${x} ${y})`, tabindex: 0, role: 'button',
       'aria-label': `城堡 ${c.index}，${factionName(c)}`, 'data-index': c.index,
     }, map);
     g.style.setProperty('--c', color(c.faction));
@@ -160,9 +159,9 @@ function drawMap() {
   // 同一座城可能有佔領和叛變兩筆，地圖只標最新的
   for (const r of recent.filter((r, i) => recent.findIndex(o => o.index === r.index) === i).reverse()) {
     const [x, y] = at.get(r.index);
-    svg('text', { x, y: y + 0.62 * ICON, 'data-y': y + 0.62 * ICON }, labels).textContent = `${r.index}-${r.account}`;
+    svg('text', { x, y: y + 0.62, 'data-y': y + 0.62 }, labels).textContent = `${r.index}-${r.account}`;
   }
-  const startY = start[1] + 0.62 * ICON;
+  const startY = start[1] + 0.62;
   svg('text', { x: start[0], y: startY, 'data-y': startY }, labels).textContent = START.name;
   if (view) sizeLabels();
   if (focused !== undefined) map.querySelector(`[data-index="${focused}"]`)?.focus();

@@ -1,5 +1,5 @@
-export function orient(x, y, { flipX, flipY, rotateDeg, scaleY = 1 }) {
-  const fx = flipX ? -x : x, fy = (flipY ? -y : y) * scaleY;
+export function orient(x, y, { flipX, flipY, rotateDeg }) {
+  const fx = flipX ? -x : x, fy = flipY ? -y : y;
   const a = rotateDeg * Math.PI / 180;
   return [fx * Math.cos(a) - fy * Math.sin(a), fx * Math.sin(a) + fy * Math.cos(a)];
 }

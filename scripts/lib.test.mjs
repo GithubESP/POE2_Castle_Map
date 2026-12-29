@@ -39,10 +39,6 @@ test('attack arrows come from adjacent hostile castles only', () => {
   ];
   assert.deepEqual(attackArrows(castles), [{ from: 1, to: 0, faction: 'Ezomyte' }]);
 });
-test('orient scales block rows before rotating', () => {
-  const [x, y] = orient(3, 1, { flipX: false, flipY: true, scaleY: 2, rotateDeg: 0 });
-  assert.deepEqual([x, y], [3, -2]);
-});
 test('defections appear as their own events next to the original capture', () => {
   const owner = (faction, account = 'p#1') => ({ faction, account });
   const now = { index: 1, account: 'p#1', faction: 'Ezomyte', captured: '2026-01-02T00:00:00Z' };
