@@ -53,6 +53,8 @@ li button { width: 100%; text-align: left; margin-bottom: 4px; border-left: 4px 
 .arrows line { stroke: var(--c); stroke-width: .18; stroke-dasharray: .24 .14; animation: march .6s linear infinite; }
 .arrows polygon { fill: var(--c); stroke: #fff; stroke-width: .04; }
 @keyframes march { to { stroke-dashoffset: -.38; } }
+.start path { fill: #e0332b; stroke: #2a1c10; stroke-width: .08; stroke-linejoin: round; }
+.start .door { fill: #2a1c10; }
 .labels { font-size: var(--label, .4px); text-anchor: middle; dominant-baseline: hanging; pointer-events: none; }
 .labels text { fill: #fff; stroke: #000; stroke-width: .22em; paint-order: stroke; }
 

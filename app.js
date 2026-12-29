@@ -4,6 +4,8 @@ import { orient, factionStats, zoomAt, recentCaptures, attackArrows, validate } 
 // 依兩張遊戲截圖校正：y 格距是 x 格的 2 倍，轉 atan(2)
 const ORIENT = { flipX: false, flipY: true, scaleY: 2, rotateDeg: -63.4 };
 const ICON = 1.25; // 圖示放大倍率：格距乘 2 後全圖變大，圖示跟著放大
+// 起點不在官方資料裡；(0,0) 是暫定位置，不對就改這裡
+const START = { x: 0, y: 0, name: '高地神塔' };
 const COLORS = { Karui: '#3f9e55', Ezomyte: '#3f74c9', Maraketh: '#c99a2e' };
 // Cloudflare Worker 轉接官方 API（程式在 worker/worker.js）
 const LIVE_URL = 'https://poe2-castle.wraeclast-map.workers.dev/';
@@ -91,6 +93,14 @@ function drawNuke(g) {
   return 0.27;
 }
 
+// 起點：紅色階梯神塔
+function drawStart([x, y]) {
+  const g = svg('g', { class: 'start', transform: `translate(${x} ${y}) scale(${ICON})` }, map);
+  svg('title', {}, g).textContent = START.name;
+  svg('path', { d: 'M-.75,.55 V.25 H-.52 V-.08 H-.3 V-.42 H-.12 V-.7 H.12 V-.42 H.3 V-.08 H.52 V.25 H.75 V.55Z' }, g);
+  svg('path', { class: 'door', d: 'M-.13,.55 V.3 A.13,.13 0 0 1 .13,.3 V.55Z' }, g);
+}
+
 // 虛線往目標流動，箭頭停在目標城堡邊緣
 function drawArrow([x1, y1], [x2, y2], stroke, parent) {
   const length = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / length, uy = (y2 - y1) / length;
@@ -143,17 +153,22 @@ function drawMap() {
   }
   // 核彈移到最上層，尾翼才不會被鄰近城堡蓋住
   map.append(...map.querySelectorAll('.castle.destroyed'));
+  const start = orient(START.x, START.y, ORIENT);
+  drawStart(start);
   // 最後畫，蓋在城堡上面；最新的排在最上層
   const labels = svg('g', { class: 'labels' }, map);
   for (const r of [...recent].reverse()) {
     const [x, y] = at.get(r.index);
     svg('text', { x, y: y + 0.62 * ICON, 'data-y': y + 0.62 * ICON }, labels).textContent = `${r.index}-${r.account}`;
   }
+  const startY = start[1] + 0.62 * ICON;
+  svg('text', { x: start[0], y: startY, 'data-y': startY }, labels).textContent = START.name;
   if (view) sizeLabels();
   if (focused !== undefined) map.querySelector(`[data-index="${focused}"]`)?.focus();
 
   if (!home) {
-    const xs = [...at.values()].map(p => p[0]), ys = [...at.values()].map(p => p[1]);
+    const points = [...at.values(), start];
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
     const x = Math.min(...xs) - PAD, y = Math.min(...ys) - PAD;
     home = { x, y, w: Math.max(...xs) + PAD - x, h: Math.max(...ys) + PAD - y };
     setView(home);
