@@ -43,3 +43,22 @@ test('orient scales block rows before rotating', () => {
   const [x, y] = orient(3, 1, { flipX: false, flipY: true, scaleY: 2, rotateDeg: 0 });
   assert.deepEqual([x, y], [3, -2]);
 });
+test('defections appear as their own events next to the original capture', () => {
+  const owner = (faction, account = 'p#1') => ({ faction, account });
+  const now = { index: 1, account: 'p#1', faction: 'Ezomyte', captured: '2026-01-02T00:00:00Z' };
+  const history = [
+    { index: 1, captured: now.captured, from: owner('Maraketh', 'o#2'), to: owner('Karui') },
+    { index: 1, captured: now.captured, at: '2026-01-05T00:00:00Z', from: owner('Karui'), to: owner('Ezomyte') },
+  ];
+  const got = recentCaptures([now], history, 10);
+  assert.deepEqual(got.map(r => [r.defected, r.captured, r.faction, r.from.faction, r.from.account]), [
+    [true, '2026-01-05T00:00:00Z', 'Ezomyte', 'Karui', 'p#1'],
+    [false, now.captured, 'Karui', 'Maraketh', 'o#2'],
+  ]);
+});
+test('a defection that also changes the capture time is listed once', () => {
+  const now = { index: 1, account: 'p#1', faction: 'Ezomyte', captured: '2026-01-05T00:00:00Z' };
+  const history = [{ index: 1, captured: now.captured, at: now.captured,
+    from: { faction: 'Karui', account: 'p#1' }, to: { faction: 'Ezomyte', account: 'p#1' } }];
+  assert.deepEqual(recentCaptures([now], history, 10).map(r => r.defected), [true]);
+});

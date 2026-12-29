@@ -157,7 +157,8 @@ function drawMap() {
   drawStart(start);
   // 最後畫，蓋在城堡上面；最新的排在最上層
   const labels = svg('g', { class: 'labels' }, map);
-  for (const r of [...recent].reverse()) {
+  // 同一座城可能有佔領和叛變兩筆，地圖只標最新的
+  for (const r of recent.filter((r, i) => recent.findIndex(o => o.index === r.index) === i).reverse()) {
     const [x, y] = at.get(r.index);
     svg('text', { x, y: y + 0.62 * ICON, 'data-y': y + 0.62 * ICON }, labels).textContent = `${r.index}-${r.account}`;
   }
@@ -225,7 +226,7 @@ function drawLists() {
     const time = new Date(r.captured).toLocaleString('zh-TW',
       { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     const owners = span('owners', '');
-    owners.append(owner(r.account, r.faction), span('arrow', '→'),
+    owners.append(owner(r.account, r.faction), span('arrow', r.defected ? '叛變' : '→'),
       r.from ? owner(r.from.account ?? '未佔領', r.from.faction, 'lost') : span('unknown', '原城主未記錄'));
     return item(r.index, r.faction, span('when', `${time}　城堡 ${r.index}`), owners);
   }));

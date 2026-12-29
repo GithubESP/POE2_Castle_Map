@@ -20,15 +20,30 @@ export function zoomAt({ x, y, w, h }, factor, px, py) {
   return { x: px - (px - x) / factor, y: py - (py - y) / factor, w: w / factor, h: h / factor };
 }
 
-// 依官方佔領時間取最新的 n 座；前任城主只有本站記到易主時才知道
+// 叛變：同一座城、城主沒變、陣營變了
+export const isDefection = e => Boolean(e.from.account) && e.from.account === e.to?.account && e.from.faction !== e.to.faction;
+
+// 最新的 n 筆事件：佔領依官方時間（前任城主只有本站記到才知道），叛變來自本站紀錄
 export function recentCaptures(castles, history, n) {
-  return castles.filter(c => c.account && c.captured)
+  const defections = history.filter(isDefection).map(e => ({
+    index: e.index, account: e.to.account, faction: e.to.faction, captured: e.at ?? e.captured,
+    from: e.from, defected: true,
+  }));
+  const captures = castles.filter(c => c.account && c.captured).flatMap(c => {
+    const same = history.filter(e => e.index === c.index && e.captured === c.captured);
+    const defected = same.find(isDefection);
+    // 叛變時間就是佔領時間：已列在叛變事件，不重複
+    if (defected && (defected.at ?? defected.captured) === c.captured) return [];
+    const taken = same.findLast(e => !isDefection(e));
+    // 佔領後才叛變的，佔領那筆要用叛變前的陣營
+    return [{
+      index: c.index, account: c.account, faction: defected?.from.faction ?? c.faction,
+      captured: c.captured, from: taken?.from ?? null, defected: false,
+    }];
+  });
+  return [...defections, ...captures]
     .sort((a, b) => Date.parse(b.captured) - Date.parse(a.captured))
-    .slice(0, n)
-    .map(c => ({
-      index: c.index, account: c.account, faction: c.faction, captured: c.captured,
-      from: history.findLast(e => e.index === c.index && e.captured === c.captured)?.from ?? null,
-    }));
+    .slice(0, n);
 }
 
 // ponytail: API 不提供攻擊者，以「相鄰的敵對城堡」推測

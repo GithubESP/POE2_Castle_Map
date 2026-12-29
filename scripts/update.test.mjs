@@ -34,3 +34,8 @@ test('only castle changes count, not the API timestamp', () => {
   assert.equal(changed({ meta: { last_update: '1' }, data }, { meta: { last_update: '2' }, data: structuredClone(data) }), false);
   assert.equal(changed({ data }, { data: [{ ...data[0], flags: ['UnderAttack'] }] }), true);
 });
+test('defection without a new capture time is stamped with the detection time', () => {
+  assert.equal(diff([c()], [c({ faction: 'Ezomyte' })], '2026-01-05T00:00:00Z')[0].at, '2026-01-05T00:00:00Z');
+  assert.equal(diff([c()], [c({ faction: 'Ezomyte', captured: 't2' })], 'seen')[0].at, 't2');
+  assert.equal('at' in diff([c()], [c({ captured: 't2', account: 'b#2' })], 'seen')[0], false);
+});

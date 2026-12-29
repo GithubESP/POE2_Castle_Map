@@ -1,19 +1,21 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { validate } from '../lib.js';
+import { validate, isDefection } from '../lib.js';
 
 const LEAGUE = 'Conquerors of Wraeclast';
 const API = `https://web.poecdn.com/api/endgame-castles/${encodeURIComponent(LEAGUE)}`;
 
 export { validate };
 
-export function diff(prev, next) {
+// seen：本次資料時間。叛變時官方佔領時間可能不變，用它當事件時間
+export function diff(prev, next, seen) {
   const before = new Map((prev ?? []).map(c => [c.index, c]));
   const owner = c => ({ faction: c.faction, account: c.account });
   return next.flatMap(c => {
     const p = before.get(c.index);
     if (!p || (p.captured === c.captured && p.faction === c.faction && p.account === c.account)) return [];
-    return [{ index: c.index, captured: c.captured, from: owner(p), to: owner(c) }];
+    const event = { index: c.index, captured: c.captured, from: owner(p), to: owner(c) };
+    return [isDefection(event) ? { ...event, at: p.captured === c.captured ? seen : c.captured } : event];
   });
 }
 
@@ -36,7 +38,7 @@ async function main() {
   const next = validate(await res.json());
   const prev = await readJson('data/current.json');
   const history = (await readJson('data/history.json')) ?? [];
-  const events = diff(prev?.data, next.data);
+  const events = diff(prev?.data, next.data, next.meta.last_update);
   await mkdir('data', { recursive: true });
   await writeFile('data/history.json', JSON.stringify([...history, ...events]));
   if (changed(prev, next)) await writeFile('data/current.json', JSON.stringify(next));
