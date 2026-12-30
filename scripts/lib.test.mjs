@@ -71,3 +71,14 @@ test('castle names', () => {
   assert.equal(castleTitle(5), '5 巨狼 據點');
   assert.equal(castleTitle(100), '100');
 });
+test('attack arrow falls back to the nearest enemy when no neighbor is hostile', () => {
+  const k = (index, faction, block_x, extra = {}) => ({
+    index, faction, block_x, block_y: 0, flags: {}, adjacent_castle_indices: [], ...extra });
+  const target = k(0, 'Karui', 0, { flags: { UnderAttack: true }, adjacent_castle_indices: [1] });
+  const castles = [
+    target, k(1, 'Karui', 1), k(2, null, 2), k(3, 'Ezomyte', 3, { flags: { Destroyed: true } }),
+    k(4, 'Ezomyte', 9), k(5, 'Maraketh', -4),
+  ];
+  assert.deepEqual(attackArrows(castles), [{ from: 5, to: 0, faction: 'Maraketh' }]);
+  assert.deepEqual(attackArrows([target, k(1, 'Karui', 1)]), []);
+});

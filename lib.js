@@ -46,13 +46,16 @@ export function recentCaptures(castles, history, n) {
     .slice(0, n);
 }
 
-// ponytail: API 不提供攻擊者，以「相鄰的敵對城堡」推測
+// ponytail: API 不提供攻擊者，以「相鄰的敵對城堡」推測；相鄰沒有敵人就取直線距離最近的一座
 export function attackArrows(castles) {
   const by = new Map(castles.map(c => [c.index, c]));
-  return castles.filter(c => c.flags?.UnderAttack).flatMap(target =>
-    target.adjacent_castle_indices.map(i => by.get(i))
-      .filter(c => c?.faction && c.faction !== target.faction && !c.flags?.Destroyed)
-      .map(c => ({ from: c.index, to: target.index, faction: c.faction })));
+  return castles.filter(c => c.flags?.UnderAttack).flatMap(target => {
+    const hostile = c => c?.faction && c.faction !== target.faction && !c.flags?.Destroyed;
+    const distance = c => Math.hypot(c.block_x - target.block_x, c.block_y - target.block_y);
+    let from = target.adjacent_castle_indices.map(i => by.get(i)).filter(hostile);
+    if (!from.length) from = castles.filter(hostile).sort((a, b) => distance(a) - distance(b)).slice(0, 1);
+    return from.map(c => ({ from: c.index, to: target.index, faction: c.faction }));
+  });
 }
 
 export function validate(json) {
