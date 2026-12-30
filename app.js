@@ -1,5 +1,5 @@
 import { orient, factionStats, zoomAt, recentCaptures, attackArrows, validate } from './lib.js';
-import { castleTitle } from './names.js';
+import { NAMES, castleTitle } from './names.js';
 
 // 座標方向：拿到遊戲截圖後在這裡校正（SVG 的 Y 軸朝下）
 // 依三張遊戲截圖校正：上下翻轉再轉 -45 度。格座標很粗，實際遊戲位置在格內有偏差
@@ -19,7 +19,7 @@ const map = $('map');
 const color = faction => Object.hasOwn(COLORS, faction) ? COLORS[faction] : '#777';
 const factionName = c => c.faction ?? '未佔領';
 
-let castles = new Map(), recent = [], selected = null, view = null, home = null;
+let castles = new Map(), recent = [], selected = null, view = null, home = null, showNames = false;
 
 function svg(tag, attrs, parent) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -43,6 +43,7 @@ function sizeLabels() {
 
 // 重疊的標籤往下挪，較新的（DOM 後面的）優先留在原位
 function spreadLabels() {
+  if (showNames) return; // 名稱要固定在自己的城堡下方，挪開會認錯座
   const placed = [];
   for (const label of [...map.querySelectorAll('.labels text')].reverse()) {
     label.setAttribute('y', label.dataset.y);
@@ -144,7 +145,7 @@ function drawMap() {
     svg('circle', { class: 'hit', r: 0.5 }, g);
     if (c.flags?.UnderAttack) svg('circle', { class: 'siege', r: 0.68 }, g);
     const textY = c.flags?.Destroyed ? drawNuke(g) : drawIcon(c.faction, g);
-    svg('text', { y: textY }, g).textContent = c.index;
+    if (!showNames) svg('text', { y: textY }, g).textContent = c.index;
     g.addEventListener('click', () => select(c.index));
     g.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -158,14 +159,22 @@ function drawMap() {
   drawStart(start);
   // 最後畫，蓋在城堡上面；最新的排在最上層
   const labels = svg('g', { class: 'labels' }, map);
+  // 名稱模式：只標中文名（分兩行比較不會互相蓋住），不標編號和城主
+  for (const c of showNames ? castles.values() : []) {
+    if (!NAMES[c.index]) continue;
+    const [x, y] = at.get(c.index);
+    const label = svg('text', { x, y: y + 0.62, 'data-y': y + 0.62 }, labels);
+    NAMES[c.index].split(' ').forEach((line, i) => svg('tspan', { x, dy: i ? '1.1em' : 0 }, label).textContent = line);
+  }
   // 同一座城可能有佔領和叛變兩筆，地圖只標最新的
-  for (const r of recent.filter((r, i) => recent.findIndex(o => o.index === r.index) === i).reverse()) {
+  for (const r of showNames ? [] : recent.filter((r, i) => recent.findIndex(o => o.index === r.index) === i).reverse()) {
     const [x, y] = at.get(r.index);
     svg('text', { x, y: y + 0.62, 'data-y': y + 0.62 }, labels).textContent = `${r.index}-${r.account}`;
   }
   const startY = start[1] + 0.62;
   svg('text', { x: start[0], y: startY, 'data-y': startY }, labels).textContent = START.name;
   if (view) sizeLabels();
+  map.classList.toggle('names', showNames);
   if (focused !== undefined) map.querySelector(`[data-index="${focused}"]`)?.focus();
 
   if (!home) {
@@ -359,6 +368,11 @@ map.addEventListener('wheel', e => {
 
 $('reset').addEventListener('click', () => home && setView(home));
 $('refresh').addEventListener('click', load);
+$('names').addEventListener('click', () => {
+  showNames = !showNames;
+  $('names').textContent = showNames ? '顯示編號' : '顯示名稱';
+  if (castles.size) drawMap();
+});
 $('close').addEventListener('click', () => select(null));
 
 new ResizeObserver(() => view && sizeLabels()).observe(map);

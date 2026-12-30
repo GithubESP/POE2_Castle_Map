@@ -56,6 +56,7 @@ li button { width: 100%; text-align: left; margin-bottom: 4px; border-left: 4px 
 .start path { fill: #e0332b; stroke: #2a1c10; stroke-width: .08; stroke-linejoin: round; }
 .start .door { fill: #2a1c10; }
 .labels { font-size: var(--label, .4px); text-anchor: middle; dominant-baseline: hanging; pointer-events: none; }
+.names .labels { font-size: calc(var(--label, .4px) * .85); }
 .labels text { fill: #fff; stroke: #000; stroke-width: .22em; paint-order: stroke; }
 
 @media (max-width: 700px) {
