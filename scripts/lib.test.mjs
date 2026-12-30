@@ -69,5 +69,5 @@ test('every module app.js imports is deployed', async () => {
 });
 test('castle names', () => {
   assert.equal(castleTitle(5), '5 巨狼 據點');
-  assert.equal(castleTitle(10), '10');
+  assert.equal(castleTitle(100), '100');
 });
