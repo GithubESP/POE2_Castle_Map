@@ -230,7 +230,7 @@ function item(index, faction, ...content) {
 function drawLists() {
   const attacked = [...castles.values()].filter(c => c.flags?.UnderAttack);
   $('attacks').replaceChildren(...attacked.map(c =>
-    item(c.index, c.faction, `城堡 ${castleTitle(c.index)}　${c.account ?? '—'}`)));
+    item(c.index, c.faction, `城堡 ${castleTitle(c.index)}　`, owner(c.account ?? '—', c.faction))));
   $('noattack').hidden = attacked.length > 0;
   $('recent').replaceChildren(...recent.map(r => {
     const time = new Date(r.captured).toLocaleString('zh-TW',
