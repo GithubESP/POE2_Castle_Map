@@ -236,7 +236,7 @@ function drawLists() {
     const time = new Date(r.captured).toLocaleString('zh-TW',
       { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     const owners = span('owners', '');
-    owners.append(owner(r.account, r.faction), span('arrow', r.defected ? '叛變' : '→'),
+    owners.append(owner(r.account, r.faction), r.defected ? span('arrow betray', '叛變') : span('arrow', '→'),
       r.from ? owner(r.from.account ?? '未佔領', r.from.faction, 'lost') : span('unknown', '原城主未記錄'));
     return item(r.index, r.faction, span('when', `${time}　城堡 ${castleTitle(r.index)}`), owners);
   }));

@@ -46,6 +46,7 @@ li button { width: 100%; text-align: left; margin-bottom: 4px; border-left: 4px 
 .owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--c) 70%, white); font-weight: 600; }
 .owner.lost { text-decoration: line-through; font-weight: 400; }
 .arrow, .unknown { flex: none; color: #9a9184; }
+.arrow.betray { color: #ff6a3d; font-weight: 600; }
 
 .siege { fill: none; stroke: #ff2a1a; stroke-width: .14; animation: siege 1s ease-in-out infinite alternate; }
 @keyframes siege { to { stroke-opacity: .25; } }
